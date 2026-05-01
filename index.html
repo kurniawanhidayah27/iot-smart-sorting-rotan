@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Dashboard IoT Rotan</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family:Arial; background:#f1f5f9; }
+
+.sidebar {
+  width:200px; height:100vh;
+  background:#1e293b; color:white;
+  position:fixed; padding:20px;
+}
+
+.sidebar h2 { font-size:18px; }
+.sidebar li { padding:10px 0; cursor:pointer; }
+
+.main {
+  margin-left:220px; padding:20px;
+}
+
+.cards {
+  display:flex; gap:15px;
+}
+
+.card {
+  flex:1; padding:15px;
+  border-radius:10px;
+  color:white; text-align:center;
+}
+
+.green { background:#22c55e; }
+.yellow { background:#facc15; color:black; }
+.blue { background:#3b82f6; }
+.red { background:#ef4444; }
+
+.grid {
+  display:grid;
+  grid-template-columns: 2fr 1fr;
+  gap:20px;
+  margin-top:20px;
+}
+
+.box {
+  background:white;
+  padding:15px;
+  border-radius:10px;
+}
+
+table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+th,td {
+  padding:8px;
+  border-bottom:1px solid #ddd;
+}
+
+.btn {
+  padding:5px 10px;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+.delete { background:#ef4444; color:white; }
+.reset { background:#000; color:white; margin-bottom:10px; }
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>📊 Dashboard</h2>
+  <ul>
+    <li>Dashboard</li>
+    <li>Data Sortir</li>
+    <li>Grafik</li>
+  </ul>
+</div>
+
+<div class="main">
+
+<h2>SIMULASI DASHBOARD</h2>
+
+<button class="btn reset" onclick="resetData()">Reset Semua Data</button>
+
+<div class="cards">
+  <div class="card green">
+    <h3>Total</h3>
+    <h2 id="total">0</h2>
+  </div>
+  <div class="card yellow">
+    <h3>Kecil</h3>
+    <h2 id="kecil">0</h2>
+  </div>
+  <div class="card blue">
+    <h3>Sedang</h3>
+    <h2 id="sedang">0</h2>
+  </div>
+  <div class="card red">
+    <h3>Besar</h3>
+    <h2 id="besar">0</h2>
+  </div>
+</div>
+
+<div class="grid">
+
+<div class="box">
+  <h3>Grafik Sortir</h3>
+  <canvas id="lineChart"></canvas>
+</div>
+
+<div class="box">
+  <h3>Persentase</h3>
+  <canvas id="pieChart"></canvas>
+</div>
+
+</div>
+
+<div class="box" style="margin-top:20px;">
+  <h3>Data Terbaru</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Diameter</th>
+        <th>Kategori</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="dataTable"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+
+const firebaseConfig = {
+  databaseURL: "https://iot-smart-sorting-rotan-default-rtdb.asia-southeast1.firebasedatabase.app/"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database().ref("data");
+
+let kecil=0, sedang=0, besar=0, total=0;
+
+const lineChart = new Chart(document.getElementById("lineChart"), {
+  type:"line",
+  data:{ labels:[], datasets:[{label:"Diameter", data:[]}] }
+});
+
+const pieChart = new Chart(document.getElementById("pieChart"), {
+  type:"pie",
+  data:{
+    labels:["Kecil","Sedang","Besar"],
+    datasets:[{data:[0,0,0]}]
+  }
+});
+
+db.on("value", snap=>{
+  const data=snap.val();
+  const table=document.getElementById("dataTable");
+
+  kecil=0; sedang=0; besar=0; total=0;
+  table.innerHTML="";
+
+  let labels=[];
+  let values=[];
+  let no=1;
+
+  for(let key in data){
+    const item=data[key];
+
+    table.innerHTML+=`
+      <tr>
+        <td>${no++}</td>
+        <td>${item.diameter}</td>
+        <td>${item.kategori}</td>
+        <td>
+          <button class="btn delete" onclick="hapusData('${key}')">Hapus</button>
+        </td>
+      </tr>
+    `;
+
+    values.push(item.diameter);
+    labels.push(no);
+
+    total++;
+
+    if(item.kategori=="kecil") kecil++;
+    else if(item.kategori=="sedang") sedang++;
+    else besar++;
+  }
+
+  document.getElementById("total").innerText=total;
+  document.getElementById("kecil").innerText=kecil;
+  document.getElementById("sedang").innerText=sedang;
+  document.getElementById("besar").innerText=besar;
+
+  lineChart.data.labels=labels;
+  lineChart.data.datasets[0].data=values;
+  lineChart.update();
+
+  pieChart.data.datasets[0].data=[kecil,sedang,besar];
+  pieChart.update();
+});
+
+// hapus per item
+function hapusData(id){
+  if(confirm("Yakin hapus data ini?")){
+    firebase.database().ref("data/"+id).remove();
+  }
+}
+
+// reset semua
+function resetData(){
+  if(confirm("Hapus semua data?")){
+    firebase.database().ref("data").remove();
+  }
+}
+
+</script>
+
+</body>
+</html>
