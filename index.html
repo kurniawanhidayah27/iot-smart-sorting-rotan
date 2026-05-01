@@ -18,8 +18,6 @@ body { margin:0; font-family:Arial; background:#f1f5f9; }
 }
 
 .sidebar h2 { font-size:18px; }
-
-.sidebar ul { list-style:none; padding:0; }
 .sidebar li { padding:10px 0; cursor:pointer; }
 
 .main {
@@ -63,6 +61,17 @@ th,td {
   padding:8px;
   border-bottom:1px solid #ddd;
 }
+
+.btn {
+  padding:5px 10px;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+.delete { background:#ef4444; color:white; }
+.reset { background:#000; color:white; margin-bottom:10px; }
+
 </style>
 </head>
 
@@ -74,13 +83,14 @@ th,td {
     <li>Dashboard</li>
     <li>Data Sortir</li>
     <li>Grafik</li>
-    <li>Pengaturan</li>
   </ul>
 </div>
 
 <div class="main">
 
 <h2>SIMULASI DASHBOARD</h2>
+
+<button class="btn reset" onclick="resetData()">Reset Semua Data</button>
 
 <div class="cards">
   <div class="card green">
@@ -123,6 +133,7 @@ th,td {
         <th>No</th>
         <th>Diameter</th>
         <th>Kategori</th>
+        <th>Aksi</th>
       </tr>
     </thead>
     <tbody id="dataTable"></tbody>
@@ -140,8 +151,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database().ref("data");
 
-let kecil=0, sedang=0, besar=0;
-let total=0;
+let kecil=0, sedang=0, besar=0, total=0;
 
 const lineChart = new Chart(document.getElementById("lineChart"), {
   type:"line",
@@ -175,6 +185,9 @@ db.on("value", snap=>{
         <td>${no++}</td>
         <td>${item.diameter}</td>
         <td>${item.kategori}</td>
+        <td>
+          <button class="btn delete" onclick="hapusData('${key}')">Hapus</button>
+        </td>
       </tr>
     `;
 
@@ -188,13 +201,11 @@ db.on("value", snap=>{
     else besar++;
   }
 
-  // update card
   document.getElementById("total").innerText=total;
   document.getElementById("kecil").innerText=kecil;
   document.getElementById("sedang").innerText=sedang;
   document.getElementById("besar").innerText=besar;
 
-  // update chart
   lineChart.data.labels=labels;
   lineChart.data.datasets[0].data=values;
   lineChart.update();
@@ -202,6 +213,20 @@ db.on("value", snap=>{
   pieChart.data.datasets[0].data=[kecil,sedang,besar];
   pieChart.update();
 });
+
+// hapus per item
+function hapusData(id){
+  if(confirm("Yakin hapus data ini?")){
+    firebase.database().ref("data/"+id).remove();
+  }
+}
+
+// reset semua
+function resetData(){
+  if(confirm("Hapus semua data?")){
+    firebase.database().ref("data").remove();
+  }
+}
 
 </script>
 
